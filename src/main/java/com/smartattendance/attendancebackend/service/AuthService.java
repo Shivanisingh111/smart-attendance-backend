@@ -1,5 +1,8 @@
 package com.smartattendance.attendancebackend.service;
 
+import com.smartattendance.attendancebackend.dto.AuthResponse;
+import com.smartattendance.attendancebackend.dto.LoginRequest;
+import com.smartattendance.attendancebackend.dto.RegisterRequest;
 import com.smartattendance.attendancebackend.entity.User;
 import com.smartattendance.attendancebackend.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -27,29 +30,41 @@ public class AuthService {
         this.jwtUtil = jwtUtil;
     }
 
-    public void register(String email, String password) {
+    public AuthResponse register(RegisterRequest request) {
+        // Check if username already exists
+        if (userRepository.findByUsername(request.getUsername()).isPresent()) {
+            throw new RuntimeException("Username already exists");
+        }
+
+        // Check if email already exists
+        if (userRepository.findByEmail(request.getEmail()).isPresent()) {
+            throw new RuntimeException("Email already exists");
+        }
 
         User user = new User();
-        user.setEmail(email);
-        user.setUsername(email);
-        user.setPassword(passwordEncoder.encode(password));
+        user.setEmail(request.getEmail());
+        user.setUsername(request.getUsername());
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
 
         Role role = roleRepository.findByName("ROLE_USER")
                 .orElseThrow(() -> new RuntimeException("Role ROLE_USER not found"));
 
         user.getRoles().add(role);
-        userRepository.save(user);
+        User savedUser = userRepository.save(user);
+
+        String token = jwtUtil.generateToken(savedUser.getUsername());
+        return new AuthResponse(token, savedUser);
     }
 
-    public String login(String email, String password) {
-
-        User user = userRepository.findByEmail(email)
+    public AuthResponse login(LoginRequest request) {
+        User user = userRepository.findByUsername(request.getUsername())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        if (!passwordEncoder.matches(password, user.getPassword())) {
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             throw new RuntimeException("Invalid credentials");
         }
 
-        return jwtUtil.generateToken(user.getUsername());
+        String token = jwtUtil.generateToken(user.getUsername());
+        return new AuthResponse(token, user);
     }
 }

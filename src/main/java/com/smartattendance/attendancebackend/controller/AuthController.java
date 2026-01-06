@@ -1,10 +1,15 @@
 package com.smartattendance.attendancebackend.controller;
 
+import com.smartattendance.attendancebackend.dto.AuthResponse;
+import com.smartattendance.attendancebackend.dto.LoginRequest;
+import com.smartattendance.attendancebackend.dto.RegisterRequest;
 import com.smartattendance.attendancebackend.service.AuthService;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/auth")
+@CrossOrigin(origins = "*")
 public class AuthController {
 
     private final AuthService authService;
@@ -19,19 +24,14 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public String register(
-            @RequestParam String email,
-            @RequestParam String password
-    ) {
-        authService.register(email, password);
-        return "User registered";
+    public ResponseEntity<AuthResponse> register(@RequestBody RegisterRequest request) {
+        AuthResponse response = authService.register(request);
+        return ResponseEntity.ok(response);
     }
 
     @PostMapping("/login")
-    public String login(
-            @RequestParam String email,
-            @RequestParam String password
-    ) {
-        return authService.login(email, password);
+    public ResponseEntity<AuthResponse> login(@RequestBody LoginRequest request) {
+        AuthResponse response = authService.login(request);
+        return ResponseEntity.ok(response);
     }
 }
