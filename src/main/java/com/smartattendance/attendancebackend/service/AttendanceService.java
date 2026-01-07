@@ -74,4 +74,16 @@ public class AttendanceService {
 
         attendanceRepository.save(attendance);
     }
+
+    public Attendance getTodayAttendance(String email) {
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        LocalDate today = LocalDate.now();
+
+        return attendanceRepository
+                .findByUserAndDate(user, today)
+                .orElse(null);
+    }
 }
